@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D'Jamin halal checker</title>
+<meta name="description" content="Free halal checker: scan barcodes and ingredients, and check official certifier registers.">
+<meta name="theme-color" content="#12804a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2ede1,#0e1f17);--grid:light-dark(#dfdacd,#183024);--ink:light-dark(#26302a,#edf3e8);--soft:light-dark(#56615a,#aebfb3);--card:light-dark(#fffdf6,#163024);--line:light-dark(#cfc9b8,#31513f);--green:light-dark(#0a7049,#5fd598);--leaf:#12804a;--dark:light-dark(#333,#07130d);--sun:#ffd97d;--red:light-dark(#b3261e,#ff9d94);--amb:light-dark(#865300,#ffd07a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background-color:var(--bg);background-image:linear-gradient(var(--grid) 2px,transparent 2px),linear-gradient(90deg,var(--grid) 2px,transparent 2px);background-size:56px 56px;color:var(--ink);font:16px/1.5 Outfit,"Noto Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:760px;margin:auto;padding-inline:16px}main{padding-bottom:120px}
+h1,h2,.mark,.verdict b{font-family:"Bowlby One","Noto Kufi Arabic",Outfit,sans-serif;font-weight:400;line-height:1.08;color:var(--green);margin:0;overflow-wrap:anywhere}h1{font-size:clamp(30px,7.5vw,46px)}h2{font-size:20px}h3{font-size:17px;margin:0;line-height:1.3}p{margin:0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px}.stack{display:grid;gap:14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 16px/1.2 Outfit,system-ui,sans-serif;min-height:48px;padding:10px 18px;border-radius:24px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+.go{background:var(--leaf);border-color:var(--leaf);color:#fff}button:disabled{opacity:.55;cursor:default}:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px #222}
+label{display:grid;gap:5px;font-weight:600;font-size:15px}input,textarea,select{font:16px/1.4 Outfit,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:11px 12px;width:100%;min-height:48px}textarea{min-height:96px;resize:vertical}
+a{color:var(--green);font-weight:600;overflow-wrap:anywhere}.small{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>header{display:flex;align-items:center;gap:8px;padding-block:12px}.mark{font-size:24px;flex:1}header svg{width:34px;height:34px;flex:none}#lang{width:auto;min-height:44px;padding:6px 10px;background:var(--card)}
+.view{padding-top:8px}.scanner{background:var(--leaf);color:#fff;border-radius:28px;padding:20px 18px;display:grid;gap:14px;position:relative;overflow:hidden}.finder{position:relative;min-height:190px;border-radius:18px;background:#0a5f38;display:grid;place-items:center;overflow:hidden}.finder>svg{width:min(70%,250px);height:170px}.finder i{position:absolute;width:34px;height:34px;border:5px solid var(--sun)}.finder i:nth-of-type(1){top:12px;left:12px;border-right:0;border-bottom:0}.finder i:nth-of-type(2){top:12px;right:12px;border-left:0;border-bottom:0}.finder i:nth-of-type(3){bottom:12px;left:12px;border-right:0;border-top:0}.finder i:nth-of-type(4){bottom:12px;right:12px;border-left:0;border-top:0}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.acts .btn{background:#fff;color:#0a5f38;border-color:#fff;position:relative}.acts .btn.sun{background:var(--sun);border-color:var(--sun);color:#26302a}.acts input{position:absolute;inset:0;opacity:0;cursor:pointer}.acts .btn:focus-within{outline:3px solid #fff;outline-offset:2px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;width:100%}.shots div{position:relative}.shots img{width:100%;height:160px;object-fit:cover;border-radius:12px;display:block}.shots button{position:absolute;top:4px;inset-inline-end:4px;width:44px;min-height:44px;padding:0;background:#fff;color:#222;border:0}
+details.card{display:block}details>summary{font-weight:700;font-size:17px;cursor:pointer;min-height:32px}details form,details .in{display:grid;gap:12px;margin-top:12px}</style>
+<header><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#12804a" d="M22 42C14 34 16 14 42 6c2 20-6 30-18 32z"/><path fill="#1ba35f" d="M20 36C8 32 4 22 5 12c12 3 17 11 16 22z"/></svg><span class="mark">D'Jamin</span><select id="lang" aria-label="Language"><option value="0">English</option><option value="1">Melayu</option><option value="2">العربية</option><option value="3">Français</option></select></header>
+<main>
+<section class="view stack" id="v-scan"><h1 data-t="h1f">Is it halal? Check it.</h1>
+<div class="scanner"><div class="finder" id="finder"><svg viewBox="0 0 250 170" aria-hidden="true"><path fill="#074829" d="M80 24h112v138H92z"/><path fill="#f2ede1" d="M68 16h104v140H68z"/><path fill="#ffd97d" d="M68 16h104v34H68z"/><path fill="#d9d2bf" d="M160 16h12v140h-12z"/><path fill="#1ba35f" d="M112 88c-12-10-8-26 14-32 2 16-2 26-14 32z"/><path fill="#0a7049" d="M110 88c-12-2-18-10-18-20 12 2 18 8 18 20z"/><g fill="#8a917f"><path d="M80 100h70v5H80zM80 111h58v5H80zM80 122h66v5H80z"/></g><path fill="#333" d="M80 134h3v14h-3zm6 0h5v14h-5zm8 0h2v14h-2zm5 0h4v14h-4zm8 0h2v14h-2zm5 0h5v14h-5zm8 0h3v14h-3z"/><path fill="#ffd97d" d="M30 84h190v4H30z"/></svg><i></i><i></i><i></i><i></i></div><div id="live" hidden><video id="vid" playsinline muted></video><p data-t="aim"></p><button id="b-stop" type="button" data-t="cancel">Cancel</button></div>
+<button id="b-bar" class="btn big" data-t="bar">Scan a barcode</button>
+<label class="on"><span data-t="olang">Language on the label</span><select id="ol"><option value="eng+msa">English + Melayu</option><option value="ind">Indonesia</option><option value="jpn">日本語</option><option value="chi_sim">简体中文</option><option value="chi_tra">繁體中文</option><option value="kor">한국어</option><option value="tha">ไทย</option><option value="ara">العربية</option><option value="fra">Français</option><option value="deu">Deutsch</option><option value="spa">Español</option><option value="ita">Italiano</option><option value="tur">Türkçe</option><option value="nld">Nederlands</option><option value="por">Português</option><option value="rus">Русский</option><option value="vie">Tiếng Việt</option></select></label>
+<div class="acts"><label class="btn"><span data-t="ptake">Photograph ingredients</span><input id="p-cam" type="file" accept="image/*" capture="environment"></label><label class="btn"><span data-t="ppick">Choose a photo</span><input id="p-lib" type="file" accept="image/*"></label></div></div>
+<div id="crop" class="card" hidden><h2 data-t="cropH"></h2><p data-t="cropD"></p><canvas id="cv"></canvas><button id="c-go" type="button" class="go" data-t="cropGo"></button><div class="row"><button id="c-turn" type="button" data-t="turn"></button><button id="c-x" type="button" data-t="cancel"></button></div></div>
+<div id="out-scan" class="stack" aria-live="polite"></div>
+<form id="f-ing" class="card"><h2 data-t="orIng"></h2><textarea id="ing" data-ph="ingPh"></textarea><p class="small" data-t="ingNote"></p><button class="go" data-t="ingBtn">Check ingredients</button></form>
+<form id="f-num" class="card"><label><span data-t="numL"></span><input id="num" inputmode="numeric" maxlength="20" required></label><button data-t="numB"></button></form></section>
+<style>.verdict{border-radius:22px;padding:18px;display:grid;gap:8px;color:#fff;background:#4b5550}.verdict b{font-size:clamp(26px,7vw,38px);color:inherit}.listed{background:#0a6b41}.avoid{background:#a3211a}.doubt,.conflict{background:#ffd97d;color:#26302a}.item{display:grid;gap:2px;border-top:2px solid var(--line);padding-top:10px}.item:first-of-type{border-top:0;padding-top:0}.tag{font-size:14px;font-weight:700;color:var(--amb)}.tag.r{color:var(--red)}.tag.g{color:var(--green)}dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere;font-weight:600}.wait{display:flex;gap:12px;align-items:center;justify-content:space-between}.wait span{animation:p 1.4s infinite alternate}@keyframes p{to{opacity:.45}}</style><style>#cv{width:auto;max-width:100%;max-height:60vh;margin:auto;display:block;touch-action:none;border-radius:12px;cursor:crosshair}.verdict dt{color:inherit;opacity:.85}.verdict .btn{background:#fff;color:#0a5f38;border-color:#fff}.scanner .big{background:var(--sun);border-color:var(--sun);color:#26302a;min-height:58px;font-size:19px}.on select{background:#fff;color:#222;border-color:#fff;color-scheme:light}#live{display:grid;gap:10px}#live video{width:100%;max-height:46vh;object-fit:cover;border-radius:16px;background:#000}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.row>*,.btn,.grid>*{max-width:100%}.btn{overflow-wrap:anywhere}.stack,.card,.view,.grid,.in{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}@media(min-width:700px){main,header{max-width:1000px;padding-inline:28px}nav div{max-width:760px}nav button{font-size:15px}#v-scan{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#v-scan>h1,#v-scan>#crop,#v-scan>#out-scan{grid-column:1/-1}#out-scan:empty{display:none}#v-scan>.scanner{grid-row:span 2}#certs{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}#certs .item{border-top:0;padding-top:0}}.tick{display:flex;gap:10px;align-items:flex-start;font-weight:500}.tick input{width:24px;min-height:24px;flex:none;margin:0}</style>
+<section class="view stack" id="v-places" hidden><h1 data-t="pH"></h1><form id="f-places" class="card"><label><span data-t="city"></span><input id="city" maxlength="80" placeholder="Osaka"></label><label><span data-t="chooseC"></span><span id="pc"></span></label></form><div id="out-places" class="stack"></div></section>
+<section class="view stack" id="v-travel" hidden><h1 data-t="tH"></h1><form id="f-travel" class="card"><label><span data-t="chooseC"></span><span id="tc"></span></label><label><span data-t="city"></span><input id="dest" maxlength="80" placeholder="Osaka"></label><label><span data-t="notesL"></span><textarea id="note" maxlength="2000"></textarea></label><button class="go" data-t="build"></button></form><div id="out-travel" class="stack"></div></section>
+<section class="view stack" id="v-proof" hidden><h1 data-t="cH"></h1><p data-t="cIntro"></p>
+ <div class="card"><h2 data-t="fakeH"></h2><ul style="margin:0;padding-inline-start:20px"><li data-t="f1"></li><li data-t="f2"></li><li data-t="f3"></li><li data-t="f4"></li></ul></div>
+ <input id="cq" type="search" data-ph="cSearch"><div id="certs" class="card"></div><p class="small"><span data-t="cNote"></span> <a href="https://www.halal.gov.my/pdf/cb/FHCB21August2026.pdf" target="_blank" rel="noopener" data-t="cSrc"></a></p></section>
+<section class="view stack" id="v-saved" hidden><h1 data-t="saved"></h1><div id="out-saved" class="stack"></div></section>
+<p class="small" style="margin-top:22px" data-t="foot"></p>
+<p class="small" data-t="priv"></p>
+<p class="small">Version 6</p>
+</main>
+<style>nav{position:fixed;inset:auto 0 0;background:var(--dark);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{background:none;border:0;color:#e9ece4;flex-direction:column;gap:3px;font-size:13px;padding:6px 2px;min-height:54px;border-radius:16px}nav button[aria-current=page]{background:var(--sun);color:#26302a}nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.kind[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#26302a}.say{font-size:22px;font-weight:600;line-height:1.4}</style>
+<nav aria-label="Main"><div id="tabs"></div></nav>
+<script>{
+/* ---------- Ingredient rules: fixed, readable, no AI. level 2 = haram, 1 = doubtful ---------- */
+const PLANT='vegetable|vegetal|végétale?|vegetale|plant|soya?|soybean|palm|sunflower|rapeseed|canola|coconut|nabati|sayuran|sawit|kedelai|pflanzlich\\w*|bitkisel|растительн\\w*|植物\\S*|大豆\\S*|식물\\S*|대두|نباتي\\S*|พืช';
+const PLANT_RE=new RegExp(PLANT,'iu');
+const latin=w=>new RegExp('(?<![\\p{L}])(?:'+w.split(' ').map(x=>x.replace(/_/g,'[\\s-]+').replace(/\*/g,'\\p{L}*')).join('|')+')(?![\\p{L}])','iu');
+const RULES=[
+ ['pork',2,latin('pork pig pigs swine porcine lard ham bacon gammon prosciutto pancetta guanciale babi khinzir porc cochon saindoux lardons? jambon schwein* schmalz speck schinken cerdo jamón tocino panceta maiale suino suina strutto porco suíno banha toucinho presunto varken* spek domuz* свин* сало шпик* бекон ветчин* heo lợn baboy')],
+ ['pork',2,/豚|とんこつ|ポーク|ラード|ベーコン|ハム|[猪豬]|火腿|培根|돼지|돈육|돈지|돈골|라드|베이컨|หมู(?!\u0E48)|เบคอน|แฮม|خنزير/u],
+ ['blood',2,latin('blood blood_plasma darah sang sangre blut kan black_pudding')],
+ ['drink',2,latin('wine wines beer rum brandy cognac whisky whiskey bourbon vodka gin tequila sake mirin liqueur liquor champagne sherry port_wine marsala arak tuak bir vin vino vinho wein weißwein rotwein bière bier cerveza cerveja birra şarap bira вино пиво водка коньяк ром rượu')],
+ ['drink',2,/酒(?!精|石|粕|種)|みりん(?!風)|ミリン(?!風)|味[醂霖](?!風)|焼酎|ワイン|ビール|ブランデー|ラム酒|맛술|미림|청주|소주|와인|맥주|เหล้า|ไวน์|เบียร์|نبيذ|(?<![\u0600-\u06FF])(?:ال)?(?:خمر|بيرة)(?![\u0600-\u06FF])/u],
+ ['alcohol',1,latin('alcohol ethanol ethyl_alcohol alkohol* alcool alcol álcool alkol* etanol éthanol спирт* cồn')],
+ ['alcohol',1,/酒精|アルコール|エタノール|みりん風|주정|알코올|에탄올|แอลกอฮอล์|كحول|إيثانول/u],
+ ['gelatin',1,latin('gelatin* gélatine* gelatina jelatin* желатин* collagen kolagen collagène colágeno')],
+ ['gelatin',1,/ゼラチン|コラーゲン|明[胶膠]|吉利丁|젤라틴|콜라겐|เจลาติน|คอลลาเจน|جيلاتين|جلاتين|كولاجين/u],
+ ['fat',1,latin('shortening animal_fat animal_fats tallow suet dripping margarine lemak_haiwan lemak_hewani mono_and_diglycerides mono- monoglyceride* diglyceride* mono_dan_digliserida monogliserida digliserida emulsifier* emulsifi* pengemulsi pengemulsi* pengelmulsi émulsifiants? emulgator* emulgente* emulsionante* glycerin* glycerol gliserin gliserol stearic_acid magnesium_stearate manteca graisse_animale tierfett эмульгатор*')],
+ ['fat',1,/乳化剤|乳化[剂劑]|ショートニング|動物油脂|动物油|動物油|유화제|쇼트닝|อิมัลซิไฟเออร์|مستحلب|دهن حيواني|دهون حيوانية/u],
+ ['enzyme',1,latin('rennet pepsin lipase enzyme enzymes enzim whey whey_powder dadih présure lab cuajo caglio lysozyme')],
+ ['enzyme',1,/レンネット|ホエイ|酵素|凝乳酶|乳清|효소|유청|منفحة|مصل اللبن/u],
+ ['meat',1,latin('beef chicken lamb mutton turkey duck goat veal meat meats bovine poultry sausage* salami pepperoni chorizo mortadella daging ayam lembu sapi kambing itik bœuf boeuf poulet dinde viande agneau canard rind* huhn hähnchen* fleisch pute* carne pollo ternera pavo manzo frango boi rundvlees kip et sığır tavuk говядин* куриц* курин* мяс* bò gà bone_broth')],
+ ['meat',1,/牛肉|牛脂|ビーフ|鶏|チキン|鸡|雞|羊肉|鸭|鴨|肉エキス|肉類|쇠고기|소고기|닭|육류|ไก่|เนื้อวัว|เป็ด|لحم(?! ?(?:ال)?خنزير)|دجاج/u],
+ ['insect',1,latin('carmine cochineal carminic_acid shellac karmin karmina cochenille carmín carmim кармин')],
+ ['insect',1,/コチニール|カルミン|胭脂[虫蟲]|シェラック|虫[胶膠]|코치닐|카민|كارمين|قرمزي/u],
+ ['cysteine',1,latin('l-cysteine cysteine sistein')],
+ ['flavour',1,latin('vanilla_extract natural_flavou?rs? natural_flavou?rings? perisa_semula_jadi perisa_asli perisa_alami arômes?_naturels?')],
+];
+const ECODE={120:'insect',904:'insect',441:'gelatin',422:'fat',430:'fat',431:'fat',432:'fat',433:'fat',434:'fat',435:'fat',436:'fat',470:'fat',471:'fat',472:'fat',473:'fat',474:'fat',475:'fat',476:'fat',477:'fat',478:'fat',479:'fat',481:'fat',482:'fat',483:'fat',491:'fat',492:'fat',493:'fat',494:'fat',495:'fat',542:'bone',570:'fat',572:'fat',626:'nucleotide',627:'nucleotide',628:'nucleotide',629:'nucleotide',630:'nucleotide',631:'nucleotide',632:'nucleotide',633:'nucleotide',634:'nucleotide',635:'nucleotide',640:'nucleotide',920:'cysteine',921:'cysteine',1105:'enzyme',1510:'alcohol',1518:'fat'};
+const NEG_BEFORE=/(?:\bno|\bnon|\bnot|without|free (?:from|of)|does not contain|contains no|tanpa|bebas|tiada|sans|ohne|\bsin|senza|sem|без|不含|无|無|ไม่มี|خال[يٍ]? من|بدون|\b0(?:[.,]0+)?\s*%)[\s-]*$/iu;
+const NEG_AFTER=/^[\s-]*(?:free\b|frei\b|不使用|無添加|フリー)/iu;
+function scanText(raw){
+  let text=String(raw||'').normalize('NFC').replace(new RegExp('[（(]\\s*([^()（），,、;]*(?:'+PLANT+')[^()（），,、;]*)[)）]','giu'),' $1 ');
+  /* EMUL: when the label says which emulsifier, judge that and not the general word */
+  text=text.replace(/(?<!\p{L})(?:permitted |veg\w* )?(?:emulsifi\p{L}*|pengemulsi\p{L}*|émulsifiants?|emulgator\p{L}*|emulgente\p{L}*|emulsionante\p{L}*)(?: yang dibenarkan)?\s*[:(（]\s*(?=[\p{L}\d])/giu,', ');
+  const out=[],seen=new Set();
+  const add=(item,why,level)=>{const k=item.toLowerCase()+why;if(!seen.has(k)){seen.add(k);out.push({item,why,level})}};
+  for(const part of text.split(/[,;:\n、，；：・•|()（）\[\]{}\/]|\.\s/u)){
+    const t=part.trim();if(!t)continue;
+    const plant=PLANT_RE.test(t),codes=[...t.matchAll(/(?<![\p{L}\d])(?:E|INS)[\s-]?(\d{3,4})(?:[\s-]?([a-f]|i{1,3}|iv|v))?(?![\p{L}\d])/giu)].map(m=>[+m[1],m[2]||'']);
+    const bare=t.match(/^(\d{3,4})\s?([a-f])?$/i);if(bare)codes.push([+bare[1],bare[2]||'']);
+    for(const [n,s] of codes){const why=ECODE[n];if(why&&!(why==='fat'&&plant))add('E'+n+s,why,1)}
+    const hits={};
+    for(const [why,level,re] of RULES){
+      const m=re.exec(t);if(!m||hits[why])continue;
+      const pre=t.slice(0,m.index),post=t.slice(m.index+m[0].length);
+      if(NEG_BEFORE.test(pre)||NEG_AFTER.test(post))continue;
+      let w=why,l=level;
+      if(why==='fat'&&(plant||codes.length))continue;
+      if(why==='gelatin'&&/fish|ikan|poisson|魚|鱼|생선|سمك|agar/iu.test(t))continue;
+      if(why==='alcohol'&&/sugar alcohol|polyol|cetyl|stearyl|cetearyl|lanolin|benzyl/i.test(t))continue;
+      if(why==='meat'&&/(?:plant|vegan|vegetarian|coconut|crab|fish|nut|fruit)[\s-]*(?:based )?meat/i.test(t))continue;
+      if(why==='pork'&&/\b(?:turkey|chicken|beef|lamb|duck|veal|ayam|lembu|dinde|pute)\b/i.test(t)&&!/pork|pig|swine|lard|babi|porc|schwein/i.test(t))continue;
+      if(why==='drink'){
+        if(/\b(?:root|ginger)[\s-]beer/i.test(t))continue;
+        if(/vinegar|cuka|vinaigre|essig|vinagre|aceto|sirke|уксус|酢|醋|식초|خل/iu.test(t)){w='vinegar';l=1}
+        else if(/non[\s-]?alcoholic|alcohol[\s-]?free|0[.,]0\s*%|flavou?r|perisa|arôme|香料/iu.test(t)){w='alcohol';l=1}
+      }
+      hits[why]=1;add(t.slice(0,80),w,l);
+    }
+  }
+  return out.sort((a,b)=>b.level-a.level);
+}
+/* ---------- Proof gate: the AI can only suggest a page; this decides if it counts ---------- */
+const hostOf=u=>{try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.hostname.toLowerCase().replace(/^www\./,''):''}catch{return''}};
+const pageKey=u=>{try{const x=new URL(u);return hostOf(u)+x.pathname.replace(/\/+$/,'').toLowerCase()}catch{return''}};
+const certifierFor=(u,list)=>{const h=hostOf(u);return h?list.find(c=>c.hosts.some(d=>h===d||h.endsWith('.'+d))):undefined};
+const inSources=(u,src)=>{const k=pageKey(u);return !!k&&src.some(s=>pageKey(s.url)===k)};
+const words=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\p{M}/gu,'').split(/[^\p{L}\p{N}]+/u).filter(w=>w.length>2&&!/^(the|and|sdn|bhd|ltd|inc|llc|gmbh|food|foods|halal|restaurant|restoran|cafe|company|product|products|flavour|flavor|perisa|with)$/.test(w));
+const sameName=(a,b)=>{const B=words(b),A=words(a);if(!A.length||!B.length)return false;const n=A.filter(w=>B.includes(w)).length;return n>=Math.min(2,A.length)};
+const isPast=(d,now)=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return null;return new Date(+m[1],m[2]-1,+m[3],23,59,59)<now};
+function gradeCert(c,scanned,sources,list,now=new Date()){
+  if(!c||!c.url||!inSources(c.url,sources))return{state:'none'};
+  const body=certifierFor(c.url,list);if(!body)return{state:'none',claimUrl:c.url};
+  const past=isPast(c.expiry,now),base={url:c.url,body,listing:c.listing||'',holder:c.holder||'',number:c.number||'',expiry:c.expiry||''};
+  if(!c.found)return{state:'none'};
+  if(past)return{...base,state:'expired'};
+  return{...base,state:sameName(scanned,c.listing+' '+c.holder)&&c.exact===true?'listed':'possible'};
+}
+function verdict(flags,cert){
+  const haram=flags.some(f=>f.level===2);
+  if(haram)return cert.state==='listed'?'conflict':'avoid';
+  if(cert.state==='listed')return'listed';
+  if(cert.state==='expired')return'doubt';
+  return flags.length?'doubt':'noproof';
+}
+const eanOk=s=>{const d=String(s||'').replace(/\D/g,'');if(![8,12,13,14].includes(d.length))return'';const a=[...d].map(Number),c=a.pop();const sum=a.reverse().reduce((t,n,i)=>t+n*(i%2?1:3),0);return(10-sum%10)%10===c?d:''};
+/* Bodies on JAKIM's list effective 21 Aug 2026; web addresses from JAKIM's May 2024 document. j:0 = not on that list. */
+const CERTS=`Malaysia|JAKIM (Halal Malaysia)|halal.gov.my|https://myehalal.halal.gov.my/portal-halal/v1/index.php
+Indonesia|BPJPH (Halal Indonesia)|halal.go.id|https://bpjph.halal.go.id/cari/sertifikat
+Singapore|MUIS|muis.gov.sg|https://halal.muis.gov.sg/halal/establishments
+Thailand|CICOT|cicot.or.th,halal.co.th,halal.or.th|https://halal.co.th/en
+Saudi Arabia|SFDA Halal Center|sfda.gov.sa|https://halal.sfda.gov.sa/
+Brunei|Bahagian Kawalan Makanan Halal|kheu.gov.bn
+Argentina|Islamic Centre of the Argentine Republic|halal.org.ar
+Australia|Australian Halal Authority & Advisers (AHAA)|halaladvisers.com.au
+Australia|Supreme Islamic Council of Halal Meat (SICHMA)|sichma.com.au
+Australia|Halal Certification Authority Australia (HCAA)|halalauthority.org
+Australia|Islamic Coordinating Council of Victoria (ICCV)|iccv.com.au
+Australia|ANIC Halal Authority|anic.org.au
+Austria|IIDC|iidc.at
+Bangladesh|Islamic Foundation|islamicfoundation.gov.bd
+Bosnia and Herzegovina|Agency for Halal Quality Certification|halal.ba
+Brazil|FAMBRAS Halal|fambrashalal.com.br
+Brazil|CDIAL Halal|cdialhalal.com.br
+Brazil|SIILHalal|siilhalal.com.br
+Canada|Halal Montreal Certification Authority|halalmontreal.com
+Canada|Halal Monitoring Authority (HMA)|hmacanada.org
+Chile|Centro Islámico de Chile|halal.cl
+China|Shandong Halal Certification Service|ehalal.cn
+China|ARA Halal Certification|halalara.com
+China|SSPY (Shaanxi)|sspyhalal.com
+China|Halal Certification Services Chongqing|chnhalal.com
+Egypt|Egyptian Organization for Standardization (EOS)|eos.org.eg
+France|AVS (À Votre Service)|avs.fr||0
+Germany|Halal Control|halalcontrol.eu
+India|Halal India|halalindia.co.in
+India|JUHF Certification|halalhind.com
+India|Jamiat Ulama-i-Hind Halal Trust|jamiathalaltrust.org
+Iran|Islamic Halal World Institute (ICRIC)|halalworldinstitute.org
+Ireland|Islamic Foundation of Ireland|islamicfoundation.ie
+Italy|Halal Italia|halalitalia.org
+Italy|World Halal Authority (WHA)|wha-halal.org
+Japan|Japan Muslim Association (JMA)|muslim.or.jp
+Japan|Japan Halal Association (JHA)|jhalal.com
+Japan|Japan Islamic Trust (JIT)|islam.or.jp
+Japan|Muslim Professional Japan Association (MPJA)|mpja.jp
+Japan|Nippon Asia Halal Association (NAHA)|nipponasia-halal.org|https://web.nipponasia-halal.org/
+Japan|Japan Halal Foundation (JHF)|japanhalal.or.jp
+Kazakhstan|Association Halal Industry of Kazakhstan|halal-kz.kz
+Kazakhstan|Halal Damu|halaldamu.kz
+Kenya|Kenya Bureau of Halal Certification|kbhc.info
+Lithuania|World Halal Trust|worldhalaltrust.group
+Maldives|Ministry of Islamic Affairs|islamicaffairs.gov.mv
+Mongolia|Mongolian Muslim Societies Federation|islam.mn
+Morocco|IMANOR|imanor.ma
+Netherlands|Halal Quality Control (HQC)|halalqualitycontrol.com
+Netherlands|Halal Correct (TQHCC)|halalcorrect.com
+Netherlands|HFFIA|halal.nl
+New Zealand|FIANZ|fianz.com
+New Zealand|New Zealand Islamic Development Trust|nzidt.co.nz
+Pakistan|JMUIM Halal Pakistan|jmuimhalal.com
+Pakistan|Punjab Halal Development Agency|phda.gop.pk
+Philippines|Islamic Da'wah Council (IDCP)|idcphalal.com
+Philippines|Halal Development Institute (HDIP)|hdiphilippineshalal.com
+Poland|Muslim Religious Union in Poland|halalpoland.pl
+Poland|Polish Institute of Halal|institutehalal.com
+Portugal|Instituto Halal de Portugal|halal.pt
+Russia|Centre of Halal Supervision|centrhalalnadzor.ru
+Russia|ICSC Halal|halalcenter.ru
+South Africa|National Independent Halaal Trust (NIHT)|halaal.org.za
+South Africa|SANHA|sanha.org.za
+South Africa|MJC Halaal Trust|mjchalaaltrust.co.za
+South Korea|Korea Muslim Federation (KMF)|koreaislam.org
+South Korea|Korea Halal Authority (KHA)|koreahalal.kr
+Spain|Instituto Halal|institutohalal.com
+Spain|Halal Food and Quality (HFQ)|halalfoodquality.com
+Sri Lanka|Halal Assessment Council|hac.lk
+Switzerland|Halal Certification Services|halalcs.org
+Taiwan|THIDA|thida.org
+Tunisia|INNORPI|innorpi.tn
+Türkiye|KASCERT International|kascert.com
+Türkiye|GİMDES|gimdes.org
+Ukraine|Certification Centre Halal|halal.ua
+United Kingdom|Halal Food Authority (HFA)|halalfoodauthority.com
+United Kingdom|Halal Certification Europe (HCE)|halalce.com
+United Kingdom|Halal Monitoring Committee (HMC)|halalhmc.org||0
+United States|IFANCA|ifanca.org
+United States|Islamic Services of America (ISA)|isahalal.com
+United States|American Halal Foundation (AHF)|halalfoundation.org
+Uruguay|UIC Halal|halaluruguay.uy
+Vietnam|Halal Certification Agency (HCA)|halal.vn`.split('\n').map(l=>{const[country,name,h,url,j]=l.split('|');const hosts=h.split(',');return{country,name,hosts,url:url||'https://'+hosts[0]+'/',jakim:j!=='0'}});
+/* [English, Bahasa Melayu, العربية, Français] */
+const STR={
+scan:['Scan','Imbas','مسح','Scanner'],places:['Places','Tempat','أماكن','Lieux'],travel:['Travel','Kembara','السفر','Voyage'],proof:['Proof','Bukti','الإثبات','Preuves'],saved:['Saved','Simpanan','المحفوظات','Enregistrés'],
+h1:['Is it halal? See the proof.','Halal ke? Lihat buktinya.','هل هو حلال؟ شاهد الدليل.','Est-ce halal ? Voyez la preuve.'],
+hint:['Front of pack, ingredients and any halal logo. Up to 3 photos, in any language.','Depan bungkusan, ramuan dan logo halal. Hingga 3 foto, dalam apa jua bahasa.','واجهة العبوة والمكونات وأي شعار حلال. حتى 3 صور، بأي لغة.','Face avant, ingrédients et logo halal. Jusqu’à 3 photos, toutes langues.'],
+take:['Take a photo','Ambil foto','التقط صورة','Prendre une photo'],pick:['Choose photos','Pilih foto','اختر صورًا','Choisir des photos'],check:['Check this product','Semak produk ini','افحص هذا المنتج','Vérifier ce produit'],remove:['Remove photo','Buang foto','إزالة الصورة','Retirer la photo'],
+orIng:['Check an ingredients list','Semak senarai ramuan','افحص قائمة المكونات','Vérifier une liste d’ingrédients'],ingPh:['Paste or type ingredients, e.g. sugar, gelatin, E471','Tampal atau taip ramuan, cth. gula, gelatin, E471','الصق المكونات أو اكتبها، مثل: سكر، جيلاتين، E471','Collez les ingrédients, ex. sucre, gélatine, E471'],ingBtn:['Check ingredients','Semak ramuan','افحص المكونات','Vérifier les ingrédients'],ingNote:['It looks for risky ingredients only and can’t prove something is halal.','Ia mencari ramuan berisiko sahaja dan tidak membuktikan sesuatu itu halal.','يبحث عن المكونات المشبوهة فقط ولا يثبت أن الشيء حلال.','Repère les ingrédients à risque, sans prouver que c’est halal.'],
+orCert:['Verify a halal certificate','Sahkan sijil halal','تحقق من شهادة حلال','Vérifier un certificat halal'],certName:['Product, brand or restaurant','Produk, jenama atau restoran','المنتج أو العلامة أو المطعم','Produit, marque ou restaurant'],certNo:['Certificate number (optional)','Nombor sijil (pilihan)','رقم الشهادة (اختياري)','Numéro de certificat (facultatif)'],certBody:['Certifier or country','Badan pensijilan atau negara','جهة الإصدار أو البلد','Certificateur ou pays'],certBtn:['Search official sites','Cari di laman rasmi','ابحث في المواقع الرسمية','Chercher sur les sites officiels'],
+s1:['Reading the label…','Membaca label…','قراءة الملصق…','Lecture de l’étiquette…'],s2:['Searching official certifier sites…','Mencari di laman rasmi pensijil…','البحث في المواقع الرسمية…','Recherche sur les sites officiels…'],s3:['Searching the web for sources…','Mencari sumber di web…','البحث عن مصادر…','Recherche de sources…'],cancel:['Cancel','Batal','إلغاء','Annuler'],
+v_listed:['Certificate listed','Sijil disenaraikan','الشهادة مُدرجة','Certificat répertorié'],v_avoid:['Not halal','Tidak halal','غير حلال','Non halal'],v_doubt:['Doubtful (syubhah)','Syubhah','مشبوه','Douteux (mashbouh)'],v_noproof:['No proof found','Tiada bukti ditemui','لا يوجد دليل','Aucune preuve trouvée'],v_conflict:['Conflicting evidence','Bukti bercanggah','أدلة متعارضة','Preuves contradictoires'],
+d_listed:['A listing for this name was found on an official certifier’s site. Open it and match the name, number and date.','Penyenaraian nama ini ditemui di laman rasmi pensijil. Buka dan padankan nama, nombor dan tarikh.','وُجد إدراج بهذا الاسم في موقع رسمي. افتحه وطابق الاسم والرقم والتاريخ.','Une fiche à ce nom figure sur un site officiel. Ouvrez-la et comparez nom, numéro et date.'],
+d_avoid:['The label names an ingredient that is not halal.','Label menyebut ramuan yang tidak halal.','يذكر الملصق مكونًا غير حلال.','L’étiquette mentionne un ingrédient non halal.'],
+d_doubt:['Some ingredients or evidence depend on a source the label doesn’t show. Avoid it unless you can confirm.','Sesetengah ramuan atau bukti bergantung pada sumber yang tidak dinyatakan. Elakkan melainkan dapat disahkan.','بعض المكونات أو الأدلة تعتمد على مصدر غير مذكور. تجنبه ما لم تتأكد.','Certains éléments dépendent d’une origine non précisée. À éviter sans confirmation.'],
+d_noproof:['Nothing risky was spotted, but no official certificate was found either. This does not mean it is halal.','Tiada ramuan berisiko dikesan, tetapi tiada sijil rasmi ditemui. Ini tidak bermakna ia halal.','لم يُرصد مكون مشبوه، ولم توجد شهادة رسمية. هذا لا يعني أنه حلال.','Rien de suspect, mais aucun certificat officiel trouvé. Cela ne veut pas dire que c’est halal.'],
+d_conflict:['A certificate listing exists, but the label names a non-halal ingredient. Do not rely on it. Ask the certifier.','Sijil disenaraikan, tetapi label menyebut ramuan tidak halal. Jangan bergantung padanya. Tanya badan pensijilan.','توجد شهادة لكن الملصق يذكر مكونًا غير حلال. لا تعتمد عليها واسأل الجهة.','Un certificat existe, mais l’étiquette cite un ingrédient non halal. Ne vous y fiez pas. Contactez le certificateur.'],
+certOnly:['No official listing was found by search. Many registers can only be searched on their own site, so check there before deciding.','Tiada penyenaraian rasmi ditemui melalui carian. Banyak daftar hanya boleh dicari di laman sendiri, jadi semak di sana dahulu.','لم يُعثر على إدراج رسمي. كثير من السجلات لا تُبحث إلا في موقعها، فتحقق هناك أولًا.','Aucune fiche officielle trouvée. Beaucoup de registres ne se consultent que sur leur site : vérifiez-y d’abord.'],
+unread:['The ingredients could not be read. Try a sharper photo of the ingredients panel.','Ramuan tidak dapat dibaca. Cuba foto panel ramuan yang lebih jelas.','تعذرت قراءة المكونات. جرّب صورة أوضح.','Ingrédients illisibles. Essayez une photo plus nette.'],
+possible:['Possible match on an official site, not confirmed','Mungkin sepadan di laman rasmi, belum disahkan','تطابق محتمل في موقع رسمي، غير مؤكد','Correspondance possible, non confirmée'],expired:['The listing found shows an expired date','Penyenaraian menunjukkan tarikh tamat tempoh','الإدراج منتهي الصلاحية','La fiche trouvée est expirée'],
+openProof:['Open the proof','Buka bukti','افتح الدليل','Ouvrir la preuve'],listing:['Official listing','Penyenaraian rasmi','الإدراج الرسمي','Fiche officielle'],holder:['Holder','Pemegang','صاحب الشهادة','Titulaire'],number:['Number','Nombor','الرقم','Numéro'],expiry:['Date on listing','Tarikh pada penyenaraian','التاريخ المدرج','Date indiquée'],body:['Certifier','Pensijil','جهة الإصدار','Certificateur'],
+found:['Ingredients to know about','Ramuan perlu perhatian','مكونات يجب الانتباه لها','Ingrédients à surveiller'],full:['Label, translated','Label, diterjemah','الملصق مترجمًا','Étiquette traduite'],logo:['Halal logo on the pack','Logo halal pada bungkusan','شعار الحلال على العبوة','Logo halal sur l’emballage'],logoNote:['A logo can be copied. It counts only once the certifier’s own site confirms it.','Logo boleh ditiru. Ia hanya dikira jika disahkan laman pensijil.','يمكن تقليد الشعار. لا يُعتد به إلا بتأكيد الجهة نفسها.','Un logo se copie. Il ne compte que confirmé par le certificateur.'],
+manual:['Check it yourself on the official register','Semak sendiri di daftar rasmi','تحقق بنفسك في السجل الرسمي','Vérifiez vous-même au registre officiel'],alts:['Find certified alternatives','Cari alternatif bersijil','ابحث عن بدائل معتمدة','Trouver des alternatives certifiées'],save:['Save','Simpan','حفظ','Enregistrer'],savedOk:['Saved','Disimpan','تم الحفظ','Enregistré'],again:['Scan another','Imbas lagi','مسح آخر','Scanner un autre'],del:['Delete','Padam','حذف','Supprimer'],
+pH:['Halal places, anywhere','Tempat halal, di mana sahaja','أماكن حلال في أي مكان','Lieux halal, partout'],city:['City or area','Bandar atau kawasan','المدينة أو المنطقة','Ville ou quartier'],food:['Restaurants','Restoran','مطاعم','Restaurants'],groc:['Groceries','Barangan runcit','بقالة','Épiceries'],hotel:['Hotels','Hotel','فنادق','Hôtels'],mosque:['Mosques','Masjid','مساجد','Mosquées'],find:['Find with proof','Cari dengan bukti','ابحث مع الدليل','Chercher avec preuve'],near:['Near me on Google Maps','Berdekatan di Google Maps','بالقرب مني على خرائط Google','Près de moi sur Google Maps'],reviews:['Google Maps reviews','Ulasan Google Maps','تقييمات خرائط Google','Avis Google Maps'],
+listedBy:['Listed by','Disenaraikan oleh','مدرج لدى','Répertorié par'],claim:['Halal claim, not verified','Dakwaan halal, belum disahkan','ادعاء حلال غير مؤكد','Allégation halal non vérifiée'],source:['See source','Lihat sumber','المصدر','Voir la source'],noPlaces:['No places with a checkable source were found. Try a larger city, or open Google Maps.','Tiada tempat dengan sumber yang boleh disemak. Cuba bandar lebih besar atau buka Google Maps.','لم توجد أماكن بمصدر قابل للتحقق. جرّب مدينة أكبر أو افتح خرائط Google.','Aucun lieu avec source vérifiable. Essayez une plus grande ville ou Google Maps.'],placeNote:['Certificates usually cover one branch. Ask to see the current certificate at the door.','Sijil biasanya meliputi satu cawangan. Minta lihat sijil semasa di premis.','تغطي الشهادة عادة فرعًا واحدًا. اطلب رؤية الشهادة السارية.','Un certificat couvre souvent un seul établissement. Demandez à le voir.'],
+tH:['Build a halal travel pack','Bina pek kembara halal','أنشئ حزمة سفر حلال','Créer un pack voyage halal'],dest:['Destination','Destinasi','الوجهة','Destination'],days:['Days','Hari','الأيام','Jours'],style:['Interests (optional)','Minat (pilihan)','الاهتمامات (اختياري)','Centres d’intérêt (facultatif)'],build:['Build my pack','Bina pek saya','أنشئ الحزمة','Créer mon pack'],day:['Day','Hari','يوم','Jour'],show:['Show this to staff','Tunjukkan kepada staf','اعرض هذا للموظفين','À montrer au personnel'],look:['Certifiers to look for','Pensijil untuk dicari','جهات اعتماد ابحث عنها','Certificateurs à repérer'],ops:['Tour packages to compare','Pakej pelancongan untuk dibandingkan','باقات سياحية للمقارنة','Circuits à comparer'],opsNote:['Found by web search, not endorsed. Check the operator’s licence before paying.','Ditemui melalui carian web, bukan disokong. Semak lesen pengendali sebelum membayar.','نتائج بحث وليست توصية. تحقق من ترخيص الشركة قبل الدفع.','Trouvés sur le web, sans recommandation. Vérifiez la licence avant de payer.'],unv:['Idea only: confirm halal status there','Cadangan sahaja: sahkan status halal di sana','فكرة فقط: تأكد من الحلال هناك','Idée seulement : confirmez le statut halal'],
+cH:['Who issues the proof','Siapa mengeluarkan bukti','من يصدر الإثبات','Qui délivre la preuve'],cIntro:['Trust a halal claim only when one of these sites confirms it.','Percayai dakwaan halal hanya apabila disahkan laman ini.','لا تثق بادعاء الحلال إلا إذا أكدته هذه المواقع.','Ne croyez une allégation halal que si l’un de ces sites la confirme.'],cSearch:['Search country or certifier','Cari negara atau pensijil','ابحث عن بلد أو جهة','Pays ou certificateur'],jk:['JAKIM recognised','Diiktiraf JAKIM','معترف به من JAKIM','Reconnu par JAKIM'],njk:['Not on JAKIM’s list','Tiada dalam senarai JAKIM','ليس في قائمة JAKIM','Hors liste JAKIM'],cSrc:['JAKIM’s official list (PDF)','Senarai rasmi JAKIM (PDF)','قائمة JAKIM الرسمية (PDF)','Liste officielle JAKIM (PDF)'],cNote:['Recognition follows the list effective 21 August 2026, and some web addresses date from 2024. Bodies can be added or removed, so confirm on the PDF.','Pengiktirafan mengikut senarai berkuat kuasa 21 Ogos 2026; sesetengah alamat web dari 2024. Badan boleh ditambah atau digugurkan, jadi sahkan pada PDF.','وفق القائمة السارية من 21 أغسطس 2026، وبعض العناوين من 2024. قد تتغير القائمة، فتأكد من ملف PDF.','Selon la liste en vigueur au 21 août 2026 ; certaines adresses datent de 2024. Confirmez sur le PDF.'],
+fakeH:['Spotting a fake certificate','Mengesan sijil palsu','كشف الشهادة المزورة','Repérer un faux certificat'],f1:['The certifier’s own site lists the business or product.','Laman pensijil menyenaraikan perniagaan atau produk itu.','الموقع الرسمي يدرج النشاط أو المنتج.','Le site du certificateur répertorie l’entreprise ou le produit.'],f2:['The name, address and certificate number match exactly.','Nama, alamat dan nombor sijil sepadan tepat.','الاسم والعنوان والرقم متطابقة تمامًا.','Nom, adresse et numéro correspondent exactement.'],f3:['The certificate is in date and is the original, not a photocopy.','Sijil masih sah dan asli, bukan salinan.','الشهادة سارية وأصلية وليست نسخة.','Le certificat est en cours et original, pas une copie.'],f4:['A “no pork, no lard” sign is not a halal certificate.','Tanda “no pork, no lard” bukan sijil halal.','لافتة «بدون خنزير» ليست شهادة حلال.','Un panneau « sans porc » n’est pas un certificat halal.'],
+empty:['Results and travel packs you save appear here, on this device only.','Keputusan dan pek yang disimpan muncul di sini, pada peranti ini sahaja.','تظهر هنا النتائج والحزم المحفوظة على هذا الجهاز فقط.','Vos résultats et packs enregistrés apparaissent ici, sur cet appareil uniquement.'],
+noAI:['Photo and web checks need Claude, which isn’t available here. The ingredient checker and official links still work.','Semakan foto dan web memerlukan Claude, yang tiada di sini. Penyemak ramuan dan pautan rasmi masih berfungsi.','فحص الصور والويب يحتاج Claude وهو غير متاح هنا. فاحص المكونات والروابط الرسمية تعمل.','L’analyse photo et web exige Claude, indisponible ici. Le vérificateur d’ingrédients et les liens officiels fonctionnent.'],busy:['Usage limit reached. Wait a little and try again.','Had penggunaan dicapai. Tunggu sebentar dan cuba lagi.','تم بلوغ الحد. انتظر قليلًا ثم حاول.','Limite atteinte. Réessayez un peu plus tard.'],fail:['That check didn’t finish, so there is no result. Please try again.','Semakan tidak selesai, jadi tiada keputusan. Cuba lagi.','لم يكتمل الفحص ولا توجد نتيجة. حاول مجددًا.','La vérification a échoué, sans résultat. Réessayez.'],searchFail:['The certificate search didn’t finish. Only ingredients were checked.','Carian sijil tidak selesai. Hanya ramuan disemak.','لم يكتمل البحث عن الشهادة. فُحصت المكونات فقط.','Recherche de certificat interrompue. Seuls les ingrédients ont été vérifiés.'],
+foot:['A checking aid, not a fatwa or a certificate. When in doubt, leave it and ask a certifier or scholar.','Alat bantu semakan, bukan fatwa atau sijil. Jika ragu, tinggalkan dan tanya pensijil atau ustaz.','أداة مساعدة وليست فتوى أو شهادة. إذا شككت فاتركه واسأل أهل العلم.','Une aide, pas une fatwa ni un certificat. Dans le doute, abstenez-vous et demandez conseil.'],
+h1f:['Is it halal? Check it.','Halal ke? Semak dulu.','هل هو حلال؟ تحقق.','Est-ce halal ? Vérifiez.'],bar:['Scan a barcode','Imbas kod bar','امسح الباركود','Scanner un code-barres'],aim:['Hold the barcode flat, about 15 cm from the camera.','Pegang kod bar rata, kira-kira 15 cm dari kamera.','أمسك الباركود مستويًا على بعد 15 سم تقريبًا.','Tenez le code à plat, à environ 15 cm.'],olang:['Language on the label','Bahasa pada label','لغة الملصق','Langue de l’étiquette'],ptake:['Photograph ingredients','Ambil foto ramuan','صوّر المكونات','Photographier les ingrédients'],ppick:['Choose a photo','Pilih foto','اختر صورة','Choisir une photo'],numL:['Or type the barcode number','Atau taip nombor kod bar','أو اكتب رقم الباركود','Ou saisissez le code-barres'],numB:['Look up','Cari','بحث','Rechercher'],
+looking:['Looking up the product…','Mencari produk…','البحث عن المنتج…','Recherche du produit…'],readPrep:['Getting the text reader ready. The first time can take a minute…','Menyediakan pembaca teks. Kali pertama mungkin mengambil masa seminit…','تجهيز قارئ النص. قد تستغرق المرة الأولى دقيقة…','Préparation du lecteur. La première fois peut prendre une minute…'],reading:['Reading the label…','Membaca label…','قراءة الملصق…','Lecture de l’étiquette…'],
+review:['Compare this text with the pack and fix any mistakes, then tap Check ingredients.','Bandingkan teks ini dengan bungkusan dan betulkan kesilapan, kemudian tekan Semak ramuan.','قارن النص بالعبوة وصحح الأخطاء ثم اضغط افحص المكونات.','Comparez ce texte à l’emballage, corrigez-le, puis vérifiez.'],poor:['The photo was hard to read. Fix the text below or retake it closer, flatter and in better light.','Foto sukar dibaca. Betulkan teks atau ambil semula lebih dekat, rata dan terang.','الصورة صعبة القراءة. صحح النص أو أعد التصوير أقرب وبإضاءة أفضل.','Photo difficile à lire. Corrigez le texte ou reprenez-la de plus près, à plat et bien éclairée.'],
+libFail:['The scanner couldn’t load. Check your connection, or type the ingredients.','Pengimbas gagal dimuatkan. Semak sambungan atau taip ramuan.','تعذر تحميل الماسح. تحقق من الاتصال أو اكتب المكونات.','Le scanner n’a pas chargé. Vérifiez la connexion ou saisissez les ingrédients.'],camFail:['The camera isn’t available. Allow it in your browser, or type the barcode number below.','Kamera tidak tersedia. Benarkan dalam pelayar atau taip nombor kod bar di bawah.','الكاميرا غير متاحة. اسمح بها أو اكتب رقم الباركود.','Caméra indisponible. Autorisez-la ou saisissez le numéro.'],badNum:['That isn’t a valid product barcode. Check the digits.','Kod bar tidak sah. Semak nombornya.','رقم الباركود غير صحيح.','Code-barres invalide. Vérifiez les chiffres.'],lookFail:['The product database didn’t answer. Wait a minute and try again, or check the ingredients by photo.','Pangkalan data tidak menjawab. Tunggu seminit dan cuba lagi, atau semak ramuan melalui foto.','لم تستجب قاعدة البيانات. انتظر دقيقة أو افحص المكونات بالصورة.','La base n’a pas répondu. Réessayez dans une minute ou photographiez les ingrédients.'],offline:['You’re offline. Typing ingredients, the certifier list and saved items still work.','Anda di luar talian. Menaip ramuan, senarai pensijil dan simpanan masih berfungsi.','أنت غير متصل. كتابة المكونات والقائمة والمحفوظات تعمل.','Hors ligne. La saisie des ingrédients, la liste et les éléments enregistrés fonctionnent.'],
+v_nodata:['No ingredients on record','Tiada rekod ramuan','لا توجد مكونات مسجلة','Aucun ingrédient enregistré'],d_nodata:['The free database has no ingredients for this product, so it can’t be checked yet. Use one of the options below.','Pangkalan data percuma tiada ramuan untuk produk ini, jadi ia belum dapat disemak. Guna pilihan di bawah.','لا تحتوي قاعدة البيانات المجانية على مكونات هذا المنتج، لذا لا يمكن فحصه بعد. استخدم أحد الخيارات أدناه.','La base gratuite n’a pas les ingrédients de ce produit, il ne peut donc pas encore être vérifié. Utilisez une option ci-dessous.'],v_unclear:['Photo unclear','Foto tidak jelas','الصورة غير واضحة','Photo illisible'],d_unclear:['The text wasn’t read properly, so nothing could be checked. Take a closer photo and crop to the ingredients, or type them in.','Teks tidak dibaca dengan betul, jadi tiada apa dapat disemak. Ambil foto lebih dekat dan potong pada ramuan, atau taip sendiri.','لم يُقرأ النص جيدًا فلم يُفحص شيء. صوّر أقرب واقتص المكونات أو اكتبها.','Le texte a été mal lu, rien n’a pu être vérifié. Reprenez la photo de plus près, recadrez, ou saisissez les ingrédients.'],
+v_jakim:['On JAKIM’s halal list','Dalam senarai halal JAKIM','في قائمة JAKIM للحلال','Sur la liste halal de JAKIM'],d_jakim:['This entry was read on JAKIM’s site. Open it to confirm it matches your pack and is still valid.','Rekod ini dibaca di laman JAKIM. Buka untuk sahkan ia sepadan dengan bungkusan dan masih sah.','قُرئ هذا السجل في موقع JAKIM. افتحه للتأكد من مطابقته وصلاحيته.','Fiche lue sur le site de JAKIM. Ouvrez-la pour confirmer qu’elle correspond et reste valable.'],seen:['Last checked','Terakhir disemak','آخر تحقق','Dernière vérification'],jakimHow:['Opens JAKIM’s results. On their page, tap the “Produk” button with a number to see products and expiry dates. If nothing shows, try a shorter name.','Membuka keputusan JAKIM. Di laman mereka, tekan butang “Produk” yang ada nombor untuk lihat produk dan tarikh luput. Jika tiada, cuba nama lebih pendek.','يفتح نتائج JAKIM. اضغط زر «Produk» مع الرقم لرؤية المنتجات وتواريخ الانتهاء. إن لم يظهر شيء فجرّب اسمًا أقصر.','Ouvre les résultats de JAKIM. Touchez le bouton « Produk » avec un nombre pour voir les produits et dates. Si rien n’apparaît, essayez un nom plus court.'],water:['Plain water is halal by default. Flavoured or enhanced water still needs checking.','Air kosong asalnya halal. Air berperisa atau bertambah bahan masih perlu disemak.','الماء العادي حلال في الأصل. الماء المنكّه يحتاج إلى تحقق.','L’eau nature est halal par défaut. L’eau aromatisée reste à vérifier.'],
+cropH:['Mark the ingredients','Tandakan ramuan','حدد المكونات','Encadrez les ingrédients'],cropD:['Drag across only the ingredients text. It should be upright and sharp.','Seret pada teks ramuan sahaja. Ia mesti tegak dan jelas.','اسحب فوق نص المكونات فقط. يجب أن يكون مستقيمًا وواضحًا.','Faites glisser sur le texte des ingrédients seulement. Il doit être droit et net.'],cropGo:['Read this part','Baca bahagian ini','اقرأ هذا الجزء','Lire cette partie'],turn:['Rotate','Pusing','تدوير','Pivoter'],retake:['That part couldn’t be read. Mark a smaller area, rotate it upright, or retake the photo closer and without glare.','Bahagian itu tidak dapat dibaca. Tandakan kawasan lebih kecil, pusing supaya tegak, atau ambil semula lebih dekat tanpa silau.','تعذرت القراءة. حدد مساحة أصغر أو دوّر الصورة أو أعد التصوير أقرب دون لمعان.','Lecture impossible. Encadrez plus petit, redressez, ou reprenez la photo de plus près et sans reflet.'],
+v_unknown:['Product not in the database','Produk tiada dalam pangkalan data','المنتج غير موجود في القاعدة','Produit absent de la base'],d_unknown:['The barcode was read, but the free database doesn’t have this product. It can still be checked using the options below.','Kod bar berjaya dibaca, tetapi pangkalan data percuma tiada produk ini. Ia masih boleh disemak dengan pilihan di bawah.','قُرئ الباركود، لكن المنتج غير موجود في القاعدة المجانية. ما زال بإمكانك فحصه بالخيارات أدناه.','Le code a été lu, mais la base gratuite ne contient pas ce produit. Vous pouvez encore le vérifier ci-dessous.'],nameH:['Find the product name','Cari nama produk','ابحث عن اسم المنتج','Trouver le nom du produit'],nameD:['Use the name on the pack, or search the barcode number.','Guna nama pada bungkusan, atau cari nombor kod bar.','استخدم الاسم المكتوب على العبوة أو ابحث برقم الباركود.','Utilisez le nom sur l’emballage ou cherchez le numéro.'],nameB:['Search this barcode on Google','Cari kod bar ini di Google','ابحث عن الباركود في Google','Chercher ce code sur Google'],next1:['Check the ingredients on the pack','Semak ramuan pada bungkusan','افحص المكونات على العبوة','Vérifiez les ingrédients sur l’emballage'],next1d:['Take a close, flat, well-lit photo of the ingredients panel only.','Ambil foto panel ramuan sahaja, dekat, rata dan terang.','صوّر جزء المكونات فقط عن قرب وبإضاءة جيدة.','Photographiez seulement la liste d’ingrédients, de près, à plat et bien éclairée.'],d_free:['Nothing risky was spotted, but this does not mean it is halal. Check the certificate below.','Tiada ramuan berisiko dikesan, tetapi ini tidak bermakna ia halal. Semak sijil di bawah.','لم يُرصد مكون مشبوه، لكن هذا لا يعني أنه حلال. تحقق من الشهادة أدناه.','Rien de suspect, mais cela ne veut pas dire que c’est halal. Vérifiez le certificat ci-dessous.'],
+v_mine:['Certificate checked by you','Sijil disemak oleh anda','تحققت من الشهادة بنفسك','Certificat vérifié par vous'],d_mine:['You confirmed this on the certifier’s site on','Anda mengesahkannya di laman pensijil pada','أكدت ذلك في موقع الجهة بتاريخ','Vous l’avez confirmé sur le site du certificateur le'],manualNote:['Choose the country of the halal logo, then look for the exact product on the certifier’s own site.','Pilih negara logo halal, kemudian cari produk yang tepat di laman pensijil.','اختر بلد شعار الحلال ثم ابحث عن المنتج نفسه في موقع الجهة.','Choisissez le pays du logo halal, puis cherchez le produit exact sur le site du certificateur.'],sure:['I saw this exact product on the certifier’s site, and the certificate is in date.','Saya melihat produk yang tepat di laman pensijil dan sijilnya masih sah.','رأيت هذا المنتج نفسه في موقع الجهة والشهادة سارية.','J’ai vu ce produit exact sur le site du certificateur, avec un certificat en cours.'],confirm:['Mark as checked','Tanda telah disemak','ضع علامة تم التحقق','Marquer comme vérifié'],gSearch:['Search these official sites','Cari di laman rasmi ini','ابحث في هذه المواقع الرسمية','Chercher sur ces sites officiels'],
+offHalal:['The database records a halal label for this product. Volunteers enter that, so it isn’t proof.','Pangkalan data merekodkan label halal. Ia dimasukkan sukarelawan, jadi bukan bukti.','تسجل القاعدة شعار حلال، لكنه من إدخال متطوعين وليس دليلًا.','La base indique un label halal, saisi par des bénévoles : ce n’est pas une preuve.'],offNote:['Recipes change and volunteers enter this data, so compare it with your pack. Source:','Resipi berubah dan data dimasukkan sukarelawan, jadi bandingkan dengan bungkusan. Sumber:','قد تتغير الوصفات والبيانات من متطوعين، فقارنها بالعبوة. المصدر:','Les recettes changent et les données viennent de bénévoles : comparez à l’emballage. Source :'],textUsed:['Ingredients checked','Ramuan yang disemak','المكونات المفحوصة','Ingrédients vérifiés'],
+chooseC:['Country','Negara','البلد','Pays'],nearH:['Near me','Berdekatan saya','بالقرب مني','Près de moi'],mapsNote:['Opens Google Maps with ratings and reviews. A good rating isn’t proof of halal.','Membuka Google Maps dengan penarafan dan ulasan. Penarafan baik bukan bukti halal.','يفتح خرائط Google مع التقييمات. التقييم الجيد ليس دليلًا على الحلال.','Ouvre Google Maps avec notes et avis. Une bonne note ne prouve pas le halal.'],pickC:['Choose a country to see who certifies there.','Pilih negara untuk melihat pensijilnya.','اختر بلدًا لعرض جهات الاعتماد.','Choisissez un pays pour voir ses certificateurs.'],
+sayNote:['Ask a fluent speaker to check these before you travel.','Minta penutur fasih menyemak ayat ini sebelum mengembara.','اطلب من متحدث متقن مراجعتها قبل السفر.','Faites relire ces phrases avant de partir.'],planH:['Plan your days','Rancang hari anda','خطط لأيامك','Organisez vos journées'],sights:['Sights','Tempat menarik','معالم','À voir'],opsNote2:['Tour results come from Google, not from us. Check the operator’s licence before paying.','Hasil pelancongan daripada Google, bukan kami. Semak lesen pengendali sebelum membayar.','نتائج الجولات من Google وليست منا. تحقق من الترخيص قبل الدفع.','Résultats de Google, pas de nous. Vérifiez la licence avant de payer.'],notesL:['My plan and notes (optional)','Rancangan dan nota saya (pilihan)','خطتي وملاحظاتي (اختياري)','Mon programme et mes notes (facultatif)'],notes:['My plan','Rancangan saya','خطتي','Mon programme'],priv:['Photos are read on your phone and never uploaded. Barcode numbers go to Open Food Facts. Scanner files load from jsDelivr and fonts from Google.','Foto dibaca pada telefon anda dan tidak dimuat naik. Nombor kod bar dihantar ke Open Food Facts. Fail pengimbas dimuat dari jsDelivr dan fon dari Google.','تُقرأ الصور على هاتفك ولا تُرفع. تُرسل أرقام الباركود إلى Open Food Facts. تُحمّل ملفات الماسح من jsDelivr والخطوط من Google.','Les photos sont lues sur votre téléphone, jamais envoyées. Les codes-barres vont à Open Food Facts. Le scanner vient de jsDelivr et les polices de Google.'],
+w_pork:['Pork, or a product usually made from pork','Babi, atau produk yang lazimnya daripada babi','خنزير أو منتج يُصنع عادة منه','Porc, ou produit généralement à base de porc'],w_blood:['Blood','Darah','دم','Sang'],w_drink:['Alcoholic drink','Minuman beralkohol','مشروب كحولي','Boisson alcoolisée'],w_alcohol:['Alcohol: rulings depend on its source and amount','Alkohol: hukum bergantung pada sumber dan kadar','كحول: الحكم حسب المصدر والكمية','Alcool : l’avis dépend de la source et de la quantité'],w_vinegar:['Vinegar made from an alcoholic drink: opinions differ','Cuka daripada minuman beralkohol: pandangan berbeza','خل من مشروب كحولي: فيه خلاف','Vinaigre issu d’alcool : avis partagés'],w_gelatin:['Gelatin or collagen: may be pork or non-halal beef','Gelatin atau kolagen: mungkin babi atau lembu tidak halal','جيلاتين أو كولاجين: قد يكون من خنزير أو بقر غير مذكى','Gélatine ou collagène : porc ou bœuf non halal possible'],w_fat:['Fat-based: may come from plants or animals','Berasaskan lemak: mungkin tumbuhan atau haiwan','مشتق دهني: نباتي أو حيواني','Corps gras : origine végétale ou animale'],w_enzyme:['Enzyme or whey: may use animal enzymes','Enzim atau whey: mungkin enzim haiwan','إنزيم أو مصل لبن: قد يكون حيوانيًا','Enzyme ou lactosérum : origine animale possible'],w_meat:['Meat: halal only with proper slaughter','Daging: halal hanya jika disembelih mengikut syarak','لحم: حلال فقط بالذبح الشرعي','Viande : halal seulement si abattue selon le rite'],w_insect:['Insect-derived: rulings differ','Daripada serangga: hukum berbeza','مشتق من حشرات: فيه خلاف','Issu d’insectes : avis partagés'],w_cysteine:['L-cysteine: may come from feathers, hair or synthesis','L-sistein: mungkin daripada bulu, rambut atau sintetik','سيستين: من ريش أو شعر أو صناعي','L-cystéine : plumes, cheveux ou synthèse'],w_flavour:['Flavouring: may use alcohol or animal carriers','Perisa: mungkin menggunakan alkohol atau bahan haiwan','نكهة: قد تحوي كحولًا أو مواد حيوانية','Arôme : support alcoolisé ou animal possible'],w_bone:['Bone phosphate: made from animal bones','Fosfat tulang: daripada tulang haiwan','فوسفات العظام: من عظام حيوانية','Phosphate d’os : os d’animaux'],w_nucleotide:['Flavour enhancer: may come from meat or fish','Penambah perisa: mungkin daripada daging atau ikan','معزز نكهة: قد يكون من لحم أو سمك','Exhausteur : viande ou poisson possible'],w_cross:['Label warns of possible contact with non-halal ingredients','Label memberi amaran kemungkinan bersentuhan bahan tidak halal','تحذير من احتمال التلامس مع مواد غير حلال','Contact possible avec des ingrédients non halal'],w_ai:['Flagged by AI: check the source','Ditanda AI: semak sumbernya','أشار إليه الذكاء الاصطناعي: تحقق من المصدر','Signalé par l’IA : vérifiez l’origine']
+};
+const $=id=>document.getElementById(id),TABS=['scan','places','travel','proof','saved'],LC=['en','ms','ar','fr'];
+const ICON={scan:'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',places:'M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12zM12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',travel:'M4 8h16v12H4zM9 8V4h6v4M9 12v4M15 12v4',proof:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5',saved:'M6 3h12v18l-6-4-6 4z'};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('djamin.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('djamin.'+k,JSON.stringify(v))}catch{}}};
+const S={lang:store.get('lang',{ms:1,ar:2,fr:3}[(navigator.language||'').slice(0,2)]||0),tab:'scan',views:{},saved:store.get('saved',[])};
+const t=k=>(STR[k]||[k])[S.lang]||STR[k]?.[0]||k;
+function h(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{}))if(k==='on')e.addEventListener('click',v);else if(v!=null&&v!==false)e.setAttribute(k,v===true?'':v);for(const c of kids.flat(9))if(c!=null&&c!==false&&c!=='')e.append(c.nodeType?c:String(c));return e}
+const link=(u,label,cls)=>hostOf(u)?h('a',{href:u,target:'_blank',rel:'noopener noreferrer',class:cls},label):null;
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q),google=q=>'https://www.google.com/search?q='+encodeURIComponent(q);
+const put=(el,n)=>el.replaceChildren(...n.flat(2).filter(Boolean)),str=(v,n=200)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'';
+
+/* ---------- Free tools, loaded only when used ---------- */
+const LIB={zx:['https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js','sha384-HRtzk9lZgkbSgvUyQrnfC/GxiXZgwaNyD7hC9wcXlsBpDhkS80ISl73juef2FRuf'],ocr:['https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js','sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM']},loaded={};
+const lib=k=>loaded[k]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB[k][0];s.integrity=LIB[k][1];s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{delete loaded[k];s.remove();no(Error('lib'))};document.head.append(s)});
+const say=(k,extra)=>put($('out-scan'),[h('p',{class:'card',role:'status'},t(k)+(extra||''))]);
+const oops=k=>show({type:'msg',k:navigator.onLine?k:'offline'});
+let cam=null,run=0;
+function stopCam(){try{cam?.stop()}catch{}cam=null;$('live').hidden=true}
+$('b-bar').onclick=async()=>{stopCam();const me=++run;try{await lib('zx')}catch{return oops('libFail')}if(me!==run)return;
+  $('live').hidden=false;
+  try{const c=await new ZXingBrowser.BrowserMultiFormatOneDReader().decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1280}}},$('vid'),(r,e,ctl)=>{if(!r||me!==run)return;const n=eanOk(r.getText());if(n){run++;ctl.stop();stopCam();lookup(n)}});if(me===run)cam=c;else c.stop()}
+  catch{stopCam();show({type:'msg',k:'camFail'})}};
+$('b-stop').onclick=()=>{run++;stopCam()};
+$('f-num').onsubmit=e=>{e.preventDefault();const n=eanOk($('num').value);if(n){run++;stopCam();lookup(n)}else show({type:'msg',k:'badNum'})};
+async function lookup(n){
+  const me=++run;say('looking');let p;
+  try{const r=await fetch('https://world.openfoodfacts.org/api/v3.6/product/'+n+'.json?fields=product_name,brands,ingredients_text,ingredients_text_en,ingredients_text_ms,ingredients_text_id,ingredients_text_fr,ingredients_text_de,ingredients_text_ar,ingredients_text_zh,ingredients_text_th,ingredients_text_ja,ingredients_text_ko,additives_tags,labels_tags,countries&app_name=DJaminStudentProject',{signal:AbortSignal.timeout?.(20000)});
+    if(r.status===404)p=null;else if(!r.ok)throw Error(r.status);else p=(await r.json()).product||null}
+  catch{if(me===run)oops('lookFail');return}
+  if(me!==run)return;
+  const text=str(p?.ingredients_text,4000)||['ms','id','fr','de','ar','zh','th','ja','ko'].map(l=>str(p?.['ingredients_text_'+l],4000)).find(Boolean)||'',en=str(p?.ingredients_text_en,4000),title=[str(p?.brands,60).split(',')[0],str(p?.product_name,120)].filter(Boolean).join(' · ');
+  if(!p||(!text&&!en))return show({type:'nodata',v:'nodata',noName:!title,title:title||n,n,halal:(Array.isArray(p?.labels_tags)?p.labels_tags:[]).some(x=>/halal/i.test(x))});
+  const adds=(Array.isArray(p.additives_tags)?p.additives_tags:[]).map(a=>str(a,20).replace(/^en:/,'')).join(', ');
+  const flags=scanText([text,en!==text?en:'',adds].join(' ; '));
+  show({type:'result',title,n,text:text||en,flags,halal:(Array.isArray(p.labels_tags)?p.labels_tags:[]).some(x=>/halal/i.test(x)),v:verdict(flags,{state:'none'}),src:'https://world.openfoodfacts.org/product/'+n});
+}
+/* Join words the pack wraps over two lines, and drop the gaps the reader puts between Chinese, Japanese and Thai letters */
+const tidy=s=>s.normalize('NFC').replace(/-\n(?=\p{Ll})/gu,'').replace(/\s*\n\s*/g,' ').replace(/(?<=[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f])\s+(?=[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f])/gu,'').trim();
+let pic=null,box=null,ocr=null;
+async function openPhoto(file){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const k=Math.min(1,3600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(url)}}
+function drawCrop(){const v=$('cv'),k=Math.min(1,1000/Math.max(pic.width,pic.height));v.width=pic.width*k;v.height=pic.height*k;const x=v.getContext('2d'),W=v.width,H=v.height,b=[box[0]*W,box[1]*H,(box[2]-box[0])*W,(box[3]-box[1])*H];
+  x.drawImage(pic,0,0,W,H);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,W,H);x.drawImage(pic,box[0]*pic.width,box[1]*pic.height,(box[2]-box[0])*pic.width,(box[3]-box[1])*pic.height,...b);x.strokeStyle='#ffd97d';x.lineWidth=Math.max(3,W/160);x.strokeRect(...b)}
+{const v=$('cv');let s0=null;const at=e=>{const q=v.getBoundingClientRect(),c=n=>Math.min(1,Math.max(0,n));return[c((e.clientX-q.left)/q.width),c((e.clientY-q.top)/q.height)]};
+v.onpointerdown=e=>{s0=at(e);v.setPointerCapture(e.pointerId)};v.onpointermove=e=>{if(!s0)return;const p=at(e);if(Math.abs(p[0]-s0[0])<.03||Math.abs(p[1]-s0[1])<.02)return;box=[Math.min(s0[0],p[0]),Math.min(s0[1],p[1]),Math.max(s0[0],p[0]),Math.max(s0[1],p[1])];drawCrop()};v.onpointerup=v.onpointercancel=()=>s0=null}
+$('c-turn').onclick=()=>{const c=document.createElement('canvas');c.width=pic.height;c.height=pic.width;const x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(pic,0,0);pic=c;box=[.05,.1,.95,.9];drawCrop()};
+$('c-x').onclick=()=>{pic=null;$('crop').hidden=true};
+$('p-cam').onchange=$('p-lib').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;stopCam();run++;try{pic=await openPhoto(f)}catch{return show({type:'msg',k:'unread'})}box=[.05,.2,.95,.8];$('out-scan').replaceChildren();delete S.views.scan;$('crop').hidden=false;drawCrop();$('crop').scrollIntoView({block:'start'})};
+/* Grey, enlarge and stretch contrast so small print is easier to read */
+function clean(){const w=(box[2]-box[0])*pic.width,g=(box[3]-box[1])*pic.height,k=Math.min(3,2400/Math.max(w,g)),c=document.createElement('canvas');c.width=w*k;c.height=g*k;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(pic,box[0]*pic.width,box[1]*pic.height,w,g,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),a=d.data,hist=new Uint32Array(256);for(let i=0;i<a.length;i+=4)hist[a[i]=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)|0]++;
+  const n=a.length/4,cut=q=>{let t=0;for(let i=0;i<256;i++)if((t+=hist[i])>=n*q)return i;return 255},lo=cut(.02),hi=Math.max(lo+30,cut(.98)),avg=hist.reduce((t,c,i)=>t+c*i,0)/n,inv=avg<(lo+hi)/2-10;
+  for(let i=0;i<a.length;i+=4){let v=Math.max(0,Math.min(255,(a[i]-lo)*255/(hi-lo)));if(inv)v=255-v;a[i]=a[i+1]=a[i+2]=v}x.putImageData(d,0,0);return c}
+$('c-go').onclick=async()=>{if(!pic)return;const me=++run;let w;$('crop').hidden=true;
+  try{say('readPrep');$('out-scan').scrollIntoView({block:'center'});await lib('ocr');w=await Tesseract.createWorker($('ol').value.split('+'),1,{logger:m=>{if(me===run&&m.status==='recognizing text')say('reading',' '+Math.round(m.progress*100)+'%')}});
+    await w.setParameters({tessedit_pageseg_mode:'6',thresholding_method:'2',user_defined_dpi:'300'});
+    const{data}=await w.recognize(clean());if(me!==run)return;const x=tidy(data.text),bad=data.confidence<65||garbled(x);
+    if(x.length<4||bad&&data.confidence<45){$('ing').value='';$('crop').hidden=false;return put($('out-scan'),[h('p',{class:'card tag',role:'alert'},t('retake'))])}
+    ocr={x,bad};$('ing').value=x;put($('out-scan'),[h('p',{class:'card tag',role:'status'},t(bad?'poor':'review'))]);$('ing').scrollIntoView({block:'center'});$('ing').focus({preventScroll:true})}
+  catch{if(me===run)oops('libFail')}finally{w?.terminate()}};
+/* Lots of one and two letter scraps means the reader saw noise, not words */
+function garbled(x){const w=x.match(/\p{L}+/gu)||[];if(w.length<12||/[\u0600-\u06ff\u0e00-\u0e7f\u3040-\u9fff\uac00-\ud7af]/.test(x))return false;return w.filter(y=>y.length<3).length/w.length>.35}
+$('f-ing').onsubmit=e=>{e.preventDefault();const x=$('ing').value.trim();if(!x)return;run++;stopCam();const flags=scanText(x);let v=verdict(flags,{state:'none'});if(v!=='avoid'&&(garbled(x)||ocr?.bad&&ocr.x===x))v='unclear';show({type:'result',title:'',text:x,flags,v})};
+
+/* ---------- Results ---------- */
+const COUNTRIES=[...new Set(CERTS.map(c=>c.country))].sort();
+const home=(()=>{try{return/Kuala_Lumpur|Kuching/.test(Intl.DateTimeFormat().resolvedOptions().timeZone)?'Malaysia':''}catch{return''}})();
+const names=()=>{try{return new Intl.DisplayNames([LC[S.lang]],{type:'region'})}catch{return null}};
+const countrySel=(id,val)=>h('select',{id},h('option',{value:''},t('chooseC')),COUNTRIES.map(c=>h('option',{value:c,selected:c===val},c)));
+function registers(country,name){const list=country?CERTS.filter(c=>c.country===country):CERTS.slice(0,4),my=!country||country==='Malaysia',ws=name?terms(name):[];
+  return[my&&ws.length?[h('p',{},t('jakimHow')),ws.map((w,i)=>link(jakim(w),'JAKIM: '+w,'btn'+(i?'':' go')))]:null,
+    list.filter(c=>!(my&&ws.length&&c.country==='Malaysia')).map(c=>link(c.country==='Malaysia'?jakim(''):c.hosts[0]==='halal.go.id'&&name?c.url+'?produk='+encodeURIComponent(name):c.url,c.name,'btn')),
+    name&&link(google('"'+name+'" halal ('+list.map(c=>'site:'+c.hosts[0]).join(' OR ')+')'),t('gSearch'),'btn')]}
+function manual(v,saved){const box=h('div',{class:'stack'}),sel=countrySel(null,v.country??=home),inp=h('input',{value:v.noName&&v.title===v.n?'':v.title.split(' · ').pop(),maxlength:120,'aria-label':t('certName')});
+  const sure=h('input',{type:'checkbox'}),ok=h('button',{disabled:true,on:()=>{v.title=inp.value.trim()||v.title;v.mine=Date.now();show(v)}},t('confirm'));
+  const draw=()=>put(box,registers(sel.value,inp.value.trim()));sel.onchange=()=>{v.country=sel.value;draw()};inp.oninput=()=>{draw();ok.disabled=!sure.checked||!inp.value.trim()};sel.setAttribute('aria-label',t('chooseC'));draw();
+  sure.onchange=()=>ok.disabled=!sure.checked||!inp.value.trim();
+  return h('div',{class:'card'},h('h2',{},t('manual')),h('p',{class:'small'},t('manualNote')),h('label',{},t('certName'),inp),sel,box,!saved&&v.v!=='avoid'?[h('label',{class:'tick'},sure,h('span',{},t('sure'))),ok]:null)}
+const BN={avoid:'d_avoid',doubt:'d_doubt',noproof:'d_free',unclear:'d_unclear'};
+const banner=v=>{const g=onList(v);return v.mine?h('div',{class:'verdict listed'},v.title&&h('span',{},v.title),h('b',{},t('v_mine')),h('p',{},t('d_mine')+' '+new Date(v.mine).toLocaleDateString(LC[S.lang]))):
+  g?h('div',{class:'verdict listed'},h('span',{},v.title),h('b',{},t('v_jakim')),h('p',{},t('d_jakim')),h('dl',{},[['listing',g.item],['holder',g.holder],['expiry',day(g.exp)],['seen',day(g.seen)]].flatMap(([k,x])=>[h('dt',{},t(k)),h('dd',{},x)])),link(jakim(g.q),t('openProof'),'btn')):
+  h('div',{class:'verdict '+v.v},v.title&&h('span',{},v.title),h('b',{},t('v_'+v.v)),h('p',{},t(BN[v.v])))};
+/* Products read by hand on JAKIM's own register. Each stops counting after its expiry date. */
+const LIST=[{is:/spritzer/i,has:/mineral/i,not:/flavou?r|perisa|sparkling|carbonated|berkarbonat|tinge|lemon/i,item:'Air Mineral Semulajadi / Natural Mineral Water, Spritzer',holder:'Chuan Sin Sdn Bhd',exp:'2027-10-31',seen:'2026-12-30',q:'spritzer mineral water'}];
+const day=d=>{const[y,m,n]=d.split('-');return new Date(+y,m-1,+n).toLocaleDateString(LC[S.lang],{dateStyle:'medium'})};
+const onList=v=>v.n&&v.v!=='avoid'?LIST.find(g=>g.is.test(v.title)&&g.has.test(v.title)&&!g.not.test(v.title)&&!isPast(g.exp,new Date())):null;
+const jakim=q=>'https://www.halal.gov.my/index.php?data=ZGlyZWN0b3J5L2luZGV4X2RpcmVjdG9yeTs7Ozs='+(q?'&negeri=&category=PR&cari='+encodeURIComponent(q).replace(/%20/g,'+'):'');
+/* JAKIM's search needs short names, so drop sizes and offer the full name, then single words */
+function terms(name){const c=name.replace(/\b\d+(?:[.,]\d+)?\s?(?:x|ml|l|g|kg|mg|oz|pcs?|s)?\b/gi,' ').replace(/[^\p{L}\p{N}'&-]+/gu,' ').trim(),w=c.split(' ').filter(x=>x.length>2);return[...new Set([w.slice(0,3).join(' '),w[0]])].filter(Boolean).slice(0,3)}
+function view(v,saved){
+  if(v.type==='msg')return[h('p',{class:'card',role:'alert'},t(v.k))];
+  if(v.type==='nodata')return[v.mine||onList(v)?banner(v):h('div',{class:'verdict'},h('span',{},v.title),h('b',{},t(v.noName?'v_unknown':'v_nodata')),h('p',{},t(v.noName?'d_unknown':'d_nodata'))),/mineral water|drinking water|air mineral|air minuman/i.test(v.title)&&!onList(v)&&h('p',{class:'card'},t('water')),v.halal&&h('p',{class:'card tag'},t('offHalal')),
+    !saved&&!v.mine&&v.noName&&h('div',{class:'card'},h('h2',{},t('nameH')),h('p',{},t('nameD')),link(google(v.n),t('nameB'),'btn')),
+    !saved&&!v.mine&&h('div',{class:'card'},h('h2',{},t('next1')),h('p',{},t('next1d')),h('button',{class:'go',on:()=>$('p-cam').click()},t('ptake'))),manual(v,saved),!saved&&h('div',{class:'row'},saveBtn(v))]
+  if(v.type==='pack')return packView(v,saved);
+  return[banner(v),v.flags.length?h('div',{class:'card'},h('h2',{},t('found')),v.flags.map(f=>h('div',{class:'item'},h('strong',{},f.item),h('span',{class:'tag'+(f.level===2?' r':'')},t('w_'+f.why))))):null,
+    v.halal&&h('p',{class:'card tag'},t('offHalal')),
+    v.text&&h('details',{class:'card'},h('summary',{},t('textUsed')),h('p',{dir:'auto',style:'margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere'},v.text)),
+    v.src&&h('p',{class:'small'},t('offNote')+' ',link(v.src,'Open Food Facts'),' (ODbL)'),
+    manual(v,saved),!saved&&h('div',{class:'row'},saveBtn(v),h('button',{on:()=>{delete S.views.scan;$('out-scan').replaceChildren();$('ing').value='';ocr=null;$('crop').hidden=true;scrollTo(0,0)}},t('again')))]}
+const saveBtn=v=>h('button',{on:e=>{S.saved.unshift({at:Date.now(),v:JSON.parse(JSON.stringify(v))});S.saved=S.saved.slice(0,60);store.set('saved',S.saved);e.currentTarget.textContent=t('savedOk');e.currentTarget.disabled=true;drawSaved()}},t('save'));
+function show(v,where='scan',quiet){S.views[where]=v;put($('out-'+where),view(v));if(!quiet)$('out-'+where).scrollIntoView({block:'start'})}
+
+/* ---------- Places and travel ---------- */
+const PQ={food:'halal restaurant',groc:'halal grocery',hotel:'muslim friendly hotel',mosque:'mosque'};
+function drawPlaces(){const c=$('city').value.trim(),n=$('pcountry').value,w=[c,n].filter(Boolean).join(', ');put($('out-places'),[
+  h('div',{class:'card'},h('h2',{},w||t('nearH')),h('p',{class:'small'},t('mapsNote')),h('div',{class:'grid'},Object.entries(PQ).map(([k,q])=>link(maps(q+(w?' in '+w:' near me')),t(k),'btn')))),
+  h('div',{class:'card'},h('h2',{},t('look')),h('p',{class:'small'},t('placeNote')),n?registers(n,''):h('p',{},t('pickC')))])}
+$('f-places').onsubmit=e=>{e.preventDefault();drawPlaces()};$('city').oninput=drawPlaces;
+const SAYL={Japan:'ja','South Korea':'ko',China:'zh',Taiwan:'tw',Thailand:'th',Vietnam:'vi',France:'fr',Germany:'de',Austria:'de',Switzerland:'de',Spain:'es',Argentina:'es',Chile:'es',Uruguay:'es',Italy:'it',Türkiye:'tr',Netherlands:'nl',Brazil:'pt',Portugal:'pt',Russia:'ru',Indonesia:'id',Malaysia:'ms',Brunei:'ms'};
+const SAY={en:['I am Muslim. I do not eat pork or drink alcohol. Does this food contain pork, lard, gelatin or alcohol?','Do you have a halal certificate?'],
+ja:['私はイスラム教徒です。豚肉とアルコールは口にできません。この料理に豚肉、ラード、ゼラチン、お酒は入っていますか？','ハラール認証の証明書はありますか？'],ko:['저는 무슬림입니다. 돼지고기와 술을 먹지 않습니다. 이 음식에 돼지고기, 라드, 젤라틴 또는 술이 들어 있나요?','할랄 인증서가 있나요?'],
+zh:['我是穆斯林，不吃猪肉，也不喝酒。这道菜里有猪肉、猪油、明胶或酒吗？','你们有清真认证证书吗？'],tw:['我是穆斯林，不吃豬肉，也不喝酒。這道菜裡有豬肉、豬油、明膠或酒嗎？','你們有清真認證證書嗎？'],
+th:['ฉันเป็นมุสลิม ไม่กินหมูและไม่ดื่มแอลกอฮอล์ อาหารนี้มีหมู น้ำมันหมู เจลาติน หรือแอลกอฮอล์ไหม','มีใบรับรองฮาลาลไหม'],vi:['Tôi là người Hồi giáo. Tôi không ăn thịt heo và không uống rượu. Món này có thịt heo, mỡ heo, gelatin hoặc rượu không?','Quán có giấy chứng nhận halal không?'],
+fr:['Je suis musulman(e). Je ne mange pas de porc et je ne bois pas d’alcool. Ce plat contient-il du porc, du saindoux, de la gélatine ou de l’alcool ?','Avez-vous un certificat halal ?'],de:['Ich bin Muslim(in). Ich esse kein Schweinefleisch und trinke keinen Alkohol. Enthält dieses Gericht Schweinefleisch, Schmalz, Gelatine oder Alkohol?','Haben Sie ein Halal-Zertifikat?'],
+es:['Soy musulmán/musulmana. No como cerdo ni bebo alcohol. ¿Este plato contiene cerdo, manteca, gelatina o alcohol?','¿Tienen un certificado halal?'],it:['Sono musulmano/a. Non mangio maiale e non bevo alcolici. Questo piatto contiene maiale, strutto, gelatina o alcol?','Avete un certificato halal?'],
+tr:['Müslümanım. Domuz eti yemem ve alkol içmem. Bu yemekte domuz eti, domuz yağı, jelatin veya alkol var mı?','Helal sertifikanız var mı?'],nl:['Ik ben moslim. Ik eet geen varkensvlees en drink geen alcohol. Zit er varkensvlees, reuzel, gelatine of alcohol in dit gerecht?','Heeft u een halalcertificaat?'],
+pt:['Sou muçulmano/a. Não como carne de porco nem bebo álcool. Este prato contém porco, banha, gelatina ou álcool?','Vocês têm certificado halal?'],ru:['Я мусульманин / мусульманка. Я не ем свинину и не пью алкоголь. Есть ли в этом блюде свинина, свиной жир, желатин или алкоголь?','У вас есть сертификат халяль?'],
+id:['Saya Muslim. Saya tidak makan babi dan tidak minum alkohol. Apakah makanan ini mengandung babi, lemak babi, gelatin, atau alkohol?','Apakah ada sertifikat halal?'],ms:['Saya Muslim. Saya tidak makan babi dan tidak minum alkohol. Adakah makanan ini mengandungi babi, lemak babi, gelatin atau alkohol?','Ada sijil halal?']};
+function packView(v,saved){const w=[v.city,v.country].filter(Boolean).join(', '),p=SAY[SAYL[v.country]||'en'];return[h('h2',{},w),
+  h('div',{class:'card'},h('h2',{},t('show')),p.map((x,i)=>h('div',{class:'item'},h('span',{class:'say',dir:'auto'},x),SAYL[v.country]&&h('span',{class:'small',dir:'auto'},(SAY[LC[S.lang]]||SAY.en)[i]))),h('p',{class:'small'},t('sayNote'))),
+  h('div',{class:'card'},h('h2',{},t('look')),registers(v.country,'')),
+  h('div',{class:'card'},h('h2',{},t('planH')),h('div',{class:'grid'},Object.entries(PQ).map(([k,q])=>link(maps(q+' in '+w),t(k),'btn')),link(maps('tourist attractions in '+w),t('sights'),'btn'),link(google('halal muslim friendly tour package '+w),t('ops'),'btn')),h('p',{class:'small'},t('opsNote2'))),
+  v.note&&h('div',{class:'card'},h('h2',{},t('notes')),h('p',{style:'white-space:pre-wrap;overflow-wrap:anywhere',dir:'auto'},v.note)),!saved&&h('div',{},saveBtn(v))]}
+$('f-travel').onsubmit=e=>{e.preventDefault();show({type:'pack',city:$('dest').value.trim(),country:$('tcountry').value,note:$('note').value.trim()},'travel')};
+
+/* ---------- Page ---------- */
+function drawSaved(){put($('out-saved'),S.saved.length?S.saved.map((s,i)=>h('details',{class:'card'},h('summary',{},(s.v.title||[s.v.city,s.v.country].filter(Boolean).join(', ')||t('orIng'))+' · '+(s.v.type==='pack'?t('travel'):s.v.mine?t('v_mine'):onList(s.v)?t('v_jakim'):t('v_'+s.v.v))),h('p',{class:'small'},new Date(s.at).toLocaleString(LC[S.lang],{dateStyle:'medium',timeStyle:'short'})),h('div',{class:'in'},view(s.v,true).flat(2).filter(Boolean)),h('button',{style:'margin-top:12px',on:()=>{S.saved.splice(i,1);store.set('saved',S.saved);drawSaved()}},t('del')))):[h('p',{class:'card'},t('empty'))])}
+function drawCerts(){const q=$('cq').value.trim().toLowerCase();put($('certs'),CERTS.filter(c=>(c.country+' '+c.name).toLowerCase().includes(q)).map(c=>h('div',{class:'item'},h('span',{class:'small'},c.country),link(c.url,c.name),h('span',{class:'tag'+(c.jakim?' g':'')},t(c.jakim?'jk':'njk')))))}
+function go(k,quiet){if(k!=='scan'){run++;stopCam()}S.tab=k;TABS.forEach(x=>$('v-'+x).hidden=x!==k);put($('tabs'),TABS.map(k=>{const b=h('button',{'aria-current':S.tab===k?'page':null,on:()=>go(k)});b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+ICON[k]+'"/></svg>';b.append(t(k));return b}));if(!quiet)scrollTo(0,0)}
+function paint(){document.documentElement.lang=LC[S.lang];document.documentElement.dir=S.lang===2?'rtl':'ltr';$('lang').value=S.lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph);e.setAttribute('aria-label',t(e.dataset.ph))});
+  for(const[i,box]of[['pcountry','pc'],['tcountry','tc']]){const old=$(i)?.value||'';const s=countrySel(i,old);if(i==='tcountry')s.required=true;else s.onchange=drawPlaces;put($(box),[s])}
+  for(const[n,v]of Object.entries(S.views))show(v,n,true);drawPlaces();drawCerts();drawSaved();go(S.tab,true)}
+$('lang').onchange=e=>{S.lang=+e.target.value;store.set('lang',S.lang);paint()};$('cq').oninput=drawCerts;
+paint();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+}</script></body></html>
